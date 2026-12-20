@@ -480,9 +480,17 @@ kappa_to_unconstrained <- function(kappa,
 
   share_z <- log(c(kappa[["delta"]], kappa[["beta"]], max_load) / slack)
 
+  # Put the largest loading in this branch by swapping, not duplicating it.
+  # Exact ties/zeros have saturated logit gradients; move those starts inward.
   projected_loads <- loads
-  projected_loads[max_regime] <- max_load
+  old_max <- which.max(loads)
+  if (max_regime != old_max) {
+    projected_loads[c(max_regime, old_max)] <-
+      loads[c(old_max, max_regime)]
+  }
   ratios <- projected_loads[-max_regime] / max_load
+  ratios[ratios >= 1] <- 0.95
+  ratios[ratios <= 0] <- 0.05
   ratio_z <- logit(ratios)
 
   phi_ratio <- (kappa[["phi"]] - phi_lower) / (phi_upper - phi_lower)
